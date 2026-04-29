@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اختبار الجمناستك الفني الشامل</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #2c3e50; --accent: #2980b9; --correct: #27ae60; --wrong: #e74c3c; --bg: #f4f7f6; }
+        body { font-family: 'Tajawal', sans-serif; background-color: var(--bg); margin: 0; padding: 20px; }
+        .quiz-container { background: white; width: 100%; max-width: 900px; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin: 0 auto; }
+        h1 { text-align: center; color: var(--primary); border-bottom: 3px solid var(--accent); padding-bottom: 15px; font-size: 22px; }
+        .stats { display: flex; justify-content: space-between; background: #eee; padding: 10px 20px; border-radius: 10px; margin-bottom: 20px; font-weight: bold; }
+        .question { font-size: 19px; color: var(--primary); line-height: 1.6; margin-bottom: 25px; border-right: 5px solid var(--accent); padding-right: 15px; }
+        .options { display: grid; grid-template-columns: 1fr; gap: 10px; }
+        button.option { padding: 14px; border: 2px solid #ddd; border-radius: 12px; background: #fff; cursor: pointer; transition: 0.3s; font-family: 'Tajawal'; font-size: 16px; text-align: right; display: flex; align-items: center; }
+        button.option:hover:not([disabled]) { border-color: var(--accent); background: #f0f7ff; }
+        button.correct { background: var(--correct) !important; color: white; border-color: #1e8449; }
+        button.wrong { background: var(--wrong) !important; color: white; border-color: #a93226; }
+        .result-screen { display: none; text-align: center; }
+        .final-score { font-size: 40px; color: var(--accent); margin: 20px 0; }
+        .review-section { margin-top: 40px; text-align: right; display: none; }
+        .review-item { background: #fff; border: 1px solid #ddd; padding: 15px; margin-bottom: 15px; border-radius: 10px; }
+        .review-q { font-weight: bold; margin-bottom: 10px; color: var(--primary); }
+        .review-opt { font-size: 14px; margin: 5px 0; padding: 8px; border-radius: 5px; }
+        .opt-correct { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .opt-wrong { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .btn-action { padding: 15px 30px; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; margin: 10px; transition: 0.3s; font-size: 16px; }
+        .btn-pdf { background: var(--accent); color: white; }
+        .btn-reload { background: var(--correct); color: white; }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="quiz-box">
+        <h1>اختبار الجمناستك الفني وقانون التحكيم</h1>
+        <div class="stats">
+            <span>السؤال: <span id="q-num">1</span> / 50</span>
+            <span>النتيجة: <span id="score">0</span></span>
+        </div>
+        <div id="question" class="question">جاري التحميل...</div>
+        <div id="options" class="options"></div>
+    </div>
+
+    <div id="result-box" class="result-screen">
+        <h1>انتهى الاختبار</h1>
+        <div class="final-score" id="final-res">0 / 50</div>
+        <div id="percent" style="font-size: 24px; font-weight: bold; margin-bottom: 20px;"></div>
+        <button onclick="window.print()" class="btn-action btn-pdf">تحميل النتيجة كـ PDF 📄</button>
+        <button onclick="location.reload()" class="btn-action btn-reload">إعادة الاختبار 🔄</button>
+        <div id="review-area" class="review-section">
+            <h2 style="border-bottom: 2px solid var(--primary); padding-bottom: 10px;">مراجعة الإجابات:</h2>
+            <div id="review-list"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const rawData = [
+    { q: "1. من حقوق وواجبات اللاعب ؟", a: ["ان يقيم اداءة من قبل المدرب", "ان يقيم اداءة من قبل اللجنة", "ان يقيم اداءة بدقة من قبل القضاة", "ان يقيم اداءة بدقة من قبل حكم الراية", "ان يقيم اداءة بدقة من قبل الميقاتي"], c: "ان يقيم اداءة بدقة من قبل القضاة" },
+    { q: "2. الهدف من القانون؟", a: ["وضع معايير لتقييم التمارين", "معرفة مهام لجنة (D)", "معرفة مهام لجنة (E)", "معرفة الفرق الفائزة", "معرفة بطل الفردي العام"], c: "وضع معايير لتقييم التمارين" },
+    { q: "3. من واجبات اللاعب؟", a: ["المعرفة بالمهارات الغير كروباتيكية", "المعرفة بمهام بحكم الراية", "المعرفة بالحركات", "معرفة دليل التحكيم", "المعرفة بالمهارات الأمامية"], c: "معرفة دليل التحكيم" },
+    { q: "4. من حقوق اللاعب لبس الشورت مع الفانيلة على جهاز؟", a: ["الحلق", "المتوازي", "العقلة", "بساط الحركات الأرضية", "حصان المقابض"], c: "بساط الحركات الأرضية" },
+    { q: "5. من حقوق ومسؤوليات المدرب رفع اللاعب على جهاز؟", a: ["العقلة", "حصان المقابض", "بساط الحركات الأرضية", "المتوازي", "الاترومبلين"], c: "العقلة" },
+    { q: "6. من مسؤوليات المدرب؟", a: ["معرفة مهام لجنة (D)", "معرفة مهام لجنة (E)", "معرفة المتطلبات", "معرفة القانون الدولي", "معرفة مهام اللجنة الفنية"], c: "معرفة القانون الدولي" },
+    { q: "7. من مسؤوليات المدرب؟", a: ["تحاشي الكلام مع القضاة", "التكلم مع لجنة (D)", "التكلم مع لجنة(E)", "التكلم مع اللجنة الفنية", "التكلم مع مراقب الخط"], c: "تحاشي الكلام مع القضاة" },
+    { q: "8. اذا كان عدد الحكام لجنة (E) (7) تشطب؟", a: ["اعلى درجة وادنى درجة", "اعلى درجتين وادنى درجتين", "اعلى درجتين", "ادنى درجتين", "الدرجة العالية"], c: "اعلى درجتين وادنى درجتين" },
+    { q: "9. الهبوط الغير شرعي؟", a: ["الهبوط بدفع الجهاز بالقدمين", "التمرين الذي لا يحتوي على هبوط", "الهبوط الجانبي", "الهبوط الذي لا يكون على القدمين", "جميع ما ذكر"], c: "جميع ما ذكر" },
+    { q: "10. اذا قام اللاعب بأداء (8) حركات قيمة الأداء تكون؟", a: ["5 درجات", "7 درجات", "8 درجات", "9 درجات", "10 درجات"], c: "10 درجات" },
+    { q: "11. اذا قام اللاعب بأداء (5) حركات قيمة الاداء تكون؟", a: ["6 درجات", "7 درجات", "8 درجات", "9 درجات", "10 درجات"], c: "7 درجات" },
+    { q: "12. يتجاوز اللاعب 30 ثانية ليبدأ التمرين يكون الخصم؟", a: ["0,1", "0,2", "0,3", "0,4", "0,5"], c: "0,3" },
+    { q: "13. مرور 60 ثانية بعد السقوط؟", a: ["0,5", "0,4", "درجة", "التمرين يعتبر منتهي", "اعادة الجملة الحركية"], c: "التمرين يعتبر منتهي" },
+    { q: "14. سقوط اللاعب خلال الهبوط يكون الخصم؟", a: ["0,5", "1,0", "0,9", "درجة واحدة", "درجتين"], c: "1,0" },
+    { q: "15. انفراج شاذ للساقين؟", a: ["0,1", "0,2", "0,3", "0,4", "0,5"], c: "0,3" },
+    { q: "16. خطوة بسيطة؟", a: ["0,2", "0,5", "0,3", "0,1", "0,4"], c: "0,1" },
+    { q: "17. انقطاع التمرين بدون سقوط؟", a: ["0,4", "0,7", "0,5", "0,3", "0,8"], c: "0,3" },
+    { q: "18. اعادة تصحيح وضعية القبضة او اليد؟", a: ["0,4", "0,7", "0,5", "0,1", "0,3"], c: "0,1" },
+    { q: "19. اکتمال الحركة بمساعدة المساعد؟", a: ["0,5", "0,8", "درجة", "درجة وعدم الأعراف بالحركة", "درجتان وعدم الاعتراف بالحركة"], c: "درجة وعدم الأعراف بالحركة" },
+    { q: "20. القيمة المتعارف عليها للخطأ التقني البسيط؟", a: ["0,1", "0,3", "0,5", "0,4", "0,2"], c: "0,3" },
+    { q: "21. ما قيمة الخطأ المتوسط في الجمناستك؟", a: ["0,1", "0,2", "0,3", "0,4", "0,5"], c: "0,3" },
+    { q: "22. ما قيمة الدرجة التي يحصل عليها اللاعب اذا قام بأداء ثلاث متطلبات؟", a: ["نصف درجة", "دراجة واحدة", "درجة ونصف", "درجتان", "درجتان ونصف"], c: "درجة ونصف" },
+    { q: "23. اذا سقط اللاعب من الجهاز يخصم من قبل لجنة (E)؟", a: ["درجة واحدة", "درجتان", "ثلاث درجات", "خمس اعشار", "ثلاث اعشار"], c: "درجة واحدة" },
+    { q: "24. ما عدد حكام لجنة (E) في البطولات الكبرى؟", a: ["5 حكام", "6 حكام", "7 حكام", "8 حكام", "9 حكام"], c: "7 حكام" },
+    { q: "25. ماهي القيمة الرقمية لصعوبة (G)؟", a: ["0,3", "0,4", "0,5", "0,6", "0,7"], c: "0,7" },
+    { q: "26. ما هي درجة الربط للحركتين B+E؟", a: ["0,3", "0,2", "0,1", "0,4", "0,5"], c: "0,1" },
+    { q: "27. ماهي القيمة الرقمية لصعوبة (i)؟", a: ["0,5", "0,6", "0,7", "0,8", "0,9"], c: "0,9" },
+    { q: "28. ما هي درجة الربط للحركتين E+H؟", a: ["0,1", "0,2", "0,3", "0,4", "0,5"], c: "0,2" },
+    { q: "29. ما قيمة الخطاء الكبير في الجمناستك؟", a: ["0,1", "0,3", "0,5", "0,6", "0,7"], c: "0,5" },
+    { q: "30. ما قيمة الدرجة الكاملة للأداء (E)؟", a: ["8 اعشار", "9 اعشار", "10 اعشار", "11 اعشار", "12 اعشار"], c: "10 اعشار" },
+    { q: "31. الفنش في الجمناستك من المجموعة؟", a: ["الاولى", "الثانية", "الثالثة", "الرابعة", "الخامسة"], c: "الخامسة" },
+    { q: "32. الجمناستك الفني للرجال يحتوي على كم جهاز؟", a: ["اربع اجهزة", "خمس اجهزة", "ست اجهزة", "سبع اجهزة", "ثمانية اجهزة"], c: "ست اجهزة" },
+    { q: "33. الجمناستك الفني للنساء يحتوي على كم جهاز؟", a: ["ثلاث اجهزة", "اربع اجهزة", "خمسة اجهزة", "ست اجهزة", "سبع اجهزة"], c: "اربع اجهزة" },
+    { q: "34. الاجهزة الأساسية للرجال التي يشترك فيها مع النساء؟", a: ["جهاز واحد", "جهازين", "ثلاث اجهزة", "اربع اجهزة", "خمس اجهزة"], c: "جهازين" },
+    { q: "35. ما قيمة الخطاء المتوسط المتعارف عليه؟", a: ["0,1", "0,2", "0,3", "0,4", "0,5"], c: "0,3" },
+    { q: "36. ما القيمة الرقمية لصعوبة (C)؟", a: ["0,1", "0,2", "0,3", "0,4", "0,5"], c: "0,3" },
+    { q: "37. عند اداء حركة القفزة العربية يلتف الجسم بدرجة؟", a: ["70 الدرجة", "80 درجة", "90 درجة", "60 درجة", "50 درجة"], c: "90 درجة" },
+    { q: "38. قبل اتقان حركة القفزة العربية يجب اتقان حركة؟", a: ["الدحرجة الأمامية", "الدحرجة الخلفية", "الميزان الأمامي", "الكارتويل (العجلة البشرية)", "الوقوف على اليدين"], c: "الكارتويل (العجلة البشرية)" },
+    { q: "39. عند اداء حركة قفزة اليدين الأمامية يقف المساعد؟", a: ["امام اللاعب", "بجانب اللاعب", "الجهة المعاكسة للرجل الناهضة", "بجهة الرجل الناهضة", "بالقرب من اللاعب"], c: "الجهة المعاكسة للرجل الناهضة" },
+    { q: "40. من الأخطاء الشائعة بحركة القفزة العربية؟", a: ["اندفاع الاكتاف جانباً", "اندفاع الاكتاف عاليا", "اندفاع الاكتاف يمينا", "اندفاع الاكتاف يسارا", "اندفاع الاكتاف بقوة"], c: "اندفاع الاكتاف جانباً" },
+    { q: "41. الوضع الصحيح للرجلين اثناء اداء القفزة العربية في المرحلة النهائية؟", a: ["مفرودتين بالكامل", "مضمومتين مع مد الساقين", "مثنيتين بزاوية 90 درجة", "متباعدتين عن بعضهما", "مثنيتين من الركب"], c: "مضمومتين مع مد الساقين" },
+    { q: "42. ما اهمية السرعة المكتسبة من خطوات الاقتراب و الحجلة في القفزة العربية؟", a: ["تساعد في ارتفاع القفزة", "تضمن توازن الجسم", "تسهيل عملية الدفع القوي للرجلين", "زيادة سرعة الحركة", "جميع ما سبق"], c: "جميع ما سبق" },
+    { q: "43. ما الخطوة الأولى في طريقة تعلم القفزة العربية؟", a: ["دفع اليدين للأرض", "الاقتراب بخطوتين او ثلاث خطوات", "ثني الركبتين", "الدوران 360 درجة", "الدوران 90 درجة"], c: "الاقتراب بخطوتين او ثلاث خطوات" },
+    { q: "44. ما الشرط الأساسي للحصول على طيران عالي في قفزة اليدين الأمامية؟", a: ["دفع الكتفين بقوة", "ثني الركبتين بشكل كبير", "الدفع باليدين بقوة من الأرض", "الحفاظ على الذراعين منخفضتين", "ثني الذراعين"], c: "الدفع باليدين بقوة من الأرض" },
+    { q: "45. ما المرحلة التي يتطلب فيها الجسم ان يكون ممدود و مشدود عند قفزة اليدين؟", a: ["مرحلة الركضة التقريبية", "مرحلة الدفع باليدين", "مرحلة الهبوط", "مرحلة الوقوف على اليدين", "مرحلة اداء الحجل"], c: "مرحلة الدفع باليدين" },
+    { q: "46. ما الهدف من امتداد الذراعين كاملاً عند اداء قفزة اليدين الأمامية؟", a: ["زيادة سعة الدوران", "الوصول الى وضع الوقوف على اليدين", "تقليل قوة الاصطدام بالأرض", "تحسين مرونة الجذع", "تحسين مرونة الرجلين"], c: "الوصول الى وضع الوقوف على اليدين" },
+    { q: "47. ما عدد الخطوات الموصى بها في مرحلة الركضة التقريبية؟", a: ["خطوة واحدة", "خطوتين او ثلاث خطوات", "اربع خطوات", "خمس خطوات", "ست خطوات"], c: "خطوتين او ثلاث خطوات" },
+    { q: "48. اي من الحركات التالية تتطلب دوران الجسم حول المحور العرضي؟", a: ["القفزة العربية", "القفزة اليدين الأمامية", "الحجلة البشرية", "الدحرجة الأمامية", "الدحرجة الخلفية"], c: "القفزة اليدين الأمامية" },
+    { q: "49. ما الوضع الصحيح للجسم اثناء مرحلة الطيران في قفزة اليدين الأمامية؟", a: ["ممدود و مشدود", "مثني عند الخصر", "مائل الى الأمام", "لتف حول المحور", "مثني من عند الركب"], c: "ممدود و مشدود" },
+    { q: "50. اي من الأخطاء الشائعة ينطبق على كلا الحركتين؟", a: ["عدم امتداد الأطراف", "ثني الركبتين", "عدم الدفع باليدين", "عدم اخراج الرجل الصحيحة", "جميع ما سبق"], c: "عدم الدفع باليدين" }
+];
+
+let questions = [];
+let currentQIndex = 0;
+let score = 0;
+let userAnswers = [];
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+function startQuiz() {
+    questions = [...rawData];
+    loadQuestion();
+}
+
+function loadQuestion() {
+    if (currentQIndex >= questions.length) {
+        showResults();
+        return;
+    }
+
+    const qData = questions[currentQIndex];
+    document.getElementById("question").innerText = qData.q;
+    document.getElementById("q-num").innerText = currentQIndex + 1;
+
+    const optionsDiv = document.getElementById("options");
+    optionsDiv.innerHTML = "";
+
+    let shuffledOptions = shuffle([...qData.a]);
+    const labels = ["أ", "ب", "ج", "د", "هـ"];
+
+    shuffledOptions.forEach((opt, index) => {
+        const btn = document.createElement("button");
+        btn.className = "option";
+        btn.innerHTML = `<span style="font-weight:bold; margin-left:10px;">${labels[index]})</span> ${opt}`;
+        btn.onclick = () => checkAnswer(btn, opt, qData.c);
+        optionsDiv.appendChild(btn);
+    });
+}
+
+function checkAnswer(btn, selected, correct) {
+    const allBtns = document.querySelectorAll(".option");
+    allBtns.forEach(b => b.disabled = true);
+
+    userAnswers.push({
+        q: questions[currentQIndex].q,
+        options: questions[currentQIndex].a,
+        selected: selected,
+        correct: correct
+    });
+
+    if (selected === correct) {
+        btn.classList.add("correct");
+        score++;
+    } else {
+        btn.classList.add("wrong");
+        allBtns.forEach(b => {
+            if (b.innerText.includes(correct)) {
+                b.classList.add("correct");
+            }
+        });
+    }
+
+    document.getElementById("score").innerText = score;
+
+    setTimeout(() => {
+        currentQIndex++;
+        loadQuestion();
+    }, 1200);
+}
+
+function showResults() {
+    document.getElementById("quiz-box").style.display = "none";
+    document.getElementById("result-box").style.display = "block";
+    document.getElementById("final-res").innerText = score + " / 50";
+    let per = Math.round((score / 50) * 100);
+    document.getElementById("percent").innerText = "نسبة النجاح: " + per + "%";
+    generateReview();
+}
+
+function generateReview() {
+    const reviewList = document.getElementById("review-list");
+    reviewList.innerHTML = "";
+
+    userAnswers.forEach((item, index) => {
+        const itemDiv = document.createElement("div");
+        itemDiv.className = "review-item";
+
+        let optionsHtml = "";
+        item.options.forEach(opt => {
+            let statusClass = "";
+            if (opt === item.correct) statusClass = "opt-correct";
+            else if (opt === item.selected && item.selected !== item.correct) statusClass = "opt-wrong";
+            optionsHtml += `<div class="review-opt ${statusClass}">${opt}</div>`;
+        });
+
+        itemDiv.innerHTML = `
+            <div class="review-q">${item.q}</div>
+            ${optionsHtml}
+        `;
+        reviewList.appendChild(itemDiv);
+    });
+    document.getElementById("review-area").style.display = "block";
+}
+
+startQuiz();
+</script>
+</body>
+</html>
